@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% block content %}
+<div style="height: 100vh; display: flex; align-items: center; justify-content: center; flex-direction: column;">
+    <h2 style="font-size: 2rem; margin-bottom: 5px;">Join Mini X today</h2>
+    <p style="color: var(--text-muted); margin-bottom: 20px;">Create a new account.</p>
+    <form method="POST" style="width: 300px;">
+        <input type="text" name="username" placeholder="Username" required style="width: 100%; padding: 15px; border-radius: 5px; border: 1px solid var(--border-color); background: var(--surface-color); color: white; margin-bottom: 15px; outline: none; box-sizing: border-box;">
+        <input type="password" name="password" placeholder="Password" required style="width: 100%; padding: 15px; border-radius: 5px; border: 1px solid var(--border-color); background: var(--surface-color); color: white; margin-bottom: 15px; outline: none; box-sizing: border-box;">
+        <button type="submit" style="width: 100%; padding: 15px; border-radius: 30px; border: none; background: white; color: black; font-weight: bold; font-size: 1rem; cursor: pointer;">Sign Up</button>
+    </form>
+    <div style="margin-top: 20px; color: var(--text-muted);">
+        Already have an account? <a href="/login" style="color: var(--primary); text-decoration: none;">Log in</a>
+    </div>
+</div>
+{% endblock %}

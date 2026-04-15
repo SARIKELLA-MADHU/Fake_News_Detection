@@ -1,0 +1,109 @@
+{% extends 'base.html' %}
+
+{% block style %}
+<style>
+    .network-container {
+        padding: 40px 20px;
+        font-family: inherit;
+    }
+    .node-container {
+        margin-bottom: 30px;
+        position: relative;
+    }
+    .root-node {
+        display: inline-flex;
+        align-items: center;
+        padding: 12px 25px;
+        background: var(--surface-color);
+        border: 2px solid var(--primary);
+        border-radius: 30px;
+        font-weight: 700;
+        z-index: 10;
+        position: relative;
+    }
+
+    .branch-line {
+        position: absolute;
+        left: 30px;
+        top: 40px;
+        bottom: 10px;
+        width: 2px;
+        background: var(--border-color);
+    }
+
+    .child-nodes {
+        margin-left: 60px;
+        margin-top: 15px;
+        display: grid;
+        gap: 10px;
+    }
+
+    .child-box {
+        background: var(--surface-color);
+        border: 1px solid var(--border-color);
+        padding: 10px 20px;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        position: relative;
+    }
+
+    .child-box::before {
+        content: "";
+        position: absolute;
+        left: -30px;
+        top: 50%;
+        width: 30px;
+        height: 2px;
+        background: var(--border-color);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="header-top">
+    <a href="/" style="color: white; margin-right: 15px;"><i class="fa-solid fa-arrow-left"></i></a>
+    Propagation Graph
+</div>
+
+<div class="network-container">
+    <h2 style="margin-top: 0;">Trace Report</h2>
+    <p style="color: var(--text-muted); margin-bottom: 40px;">Visualizing how this post spread through the network through user reposts.</p>
+
+    <!-- Source Post Info -->
+    <div style="padding: 20px; background: rgba(255,255,255,0.02); border-radius: 12px; margin-bottom: 40px; border: 1px solid var(--border-color);">
+        <h4 style="margin-top:0; margin-bottom: 15px;">Root Post Attributes:</h4>
+        <div style="font-family: monospace; color: var(--text-muted); line-height: 1.6;">
+            <div>Text: "{{ post.text[:80] }}..."</div>
+            <div>Label: <strong style="color: {% if post.label == 'FAKE' %}var(--danger){% else %}var(--success){% endif %};">{{ post.label }}</strong></div>
+            <div>Total Reach: {{ post.views }} views</div>
+        </div>
+    </div>
+
+    {% for parent, children in tree.items() %}
+    <div class="node-container">
+        <div class="root-node">
+            @{{ parent }}
+        </div>
+        
+        {% if children %}
+        <div class="branch-line"></div>
+        {% endif %}
+
+        <div class="child-nodes">
+            {% for child in children %}
+            <div class="child-box">
+                @{{ child }} <span style="margin-left: auto; font-size: 0.8rem; color: var(--text-muted);"><i class="fa-solid fa-retweet"></i> Reposted</span>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endfor %}
+    
+    {% if not tree %}
+        <div style="text-align: center; color: var(--text-muted); padding: 50px;">
+            This post has not been shared by anyone else yet.
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

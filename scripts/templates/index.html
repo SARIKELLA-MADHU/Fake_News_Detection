@@ -1,0 +1,174 @@
+{% extends 'base.html' %}
+{% block style %}
+<style>
+    .compose-area {
+        padding: 20px;
+        border-bottom: 1px solid var(--border-color);
+        display: flex;
+        gap: 15px;
+    }
+    .compose-area img {
+        width: 40px; height: 40px; border-radius: 50%;
+    }
+    textarea {
+        width: 100%;
+        background: transparent;
+        border: none;
+        color: white;
+        font-size: 1.2rem;
+        outline: none;
+        resize: none;
+        font-family: inherit;
+    }
+    .post-btn-small {
+        background-color: var(--primary); color: white; border: none; padding: 8px 15px; border-radius: 30px; font-weight: 700; cursor: pointer; float: right;
+    }
+    
+    .post-card {
+        padding: 15px 20px;
+        border-bottom: 1px solid var(--border-color);
+        transition: background 0.2s;
+        display: flex;
+        gap: 15px;
+    }
+    .post-card:hover {
+        background-color: rgba(255, 255, 255, 0.03);
+    }
+    
+    .post-content-area { flex: 1; min-width: 0; }
+    
+    .post-header {
+        display: flex; gap: 5px; align-items: center; margin-bottom: 5px;
+    }
+    .post-name { font-weight: 700; color: var(--text-main); }
+    .post-username { color: var(--text-muted); }
+
+    .post-text {
+        font-size: 1rem; line-height: 1.5; margin-bottom: 10px; word-wrap: break-word;
+    }
+
+    .post-image {
+        width: 100%; border-radius: 16px; border: 1px solid var(--border-color); margin-top: 10px; max-height: 500px; object-fit: cover;
+    }
+    
+    .post-actions {
+        display: flex; justify-content: space-between; margin-top: 12px; color: var(--text-muted);
+    }
+    .action-btn {
+        background: transparent; border: none; color: inherit; cursor: pointer; display: flex; align-items: center; gap: 5px; transition: 0.2s; font-size: 0.9rem;
+    }
+    .action-btn:hover { color: var(--primary); }
+
+    .share-context {
+        font-size: 0.85rem; color: var(--text-muted); font-weight: 700; margin-bottom: 5px;
+    }
+
+    .community-note {
+        background: rgba(244, 33, 46, 0.05); border: 1px solid rgba(244, 33, 46, 0.2); border-radius: 16px; padding: 15px; margin-top: 10px; margin-bottom: 10px;
+    }
+    .community-note-header {
+        font-weight: bold; margin-bottom: 5px; color: var(--text-main); display: flex; align-items: center; gap: 5px;
+    }
+    .fake-warning { filter: grayscale(1) blur(8px); transition: filter 0.3s; cursor: pointer; }
+    .fake-warning:hover { filter: none; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="header-top">For you</div>
+
+<div class="compose-area">
+    <div style="width: 40px; height: 40px; border-radius: 50%; background: var(--primary); display: flex; align-items: center; justify-content: center; font-weight: bold; flex-shrink: 0;">
+        {{ current_user.username[0].upper() }}
+    </div>
+    <div style="flex: 1;">
+        <form action="/post" method="POST" enctype="multipart/form-data">
+            <textarea name="text" rows="3" placeholder="What is happening?!" required></textarea>
+            <div style="border-top: 1px solid var(--border-color); padding-top: 10px; margin-top: 10px;">
+                <input type="file" name="image" style="color: var(--primary); font-size: 0.9rem;">
+                <button type="submit" class="post-btn-small">Post</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% for post in posts %}
+<div class="post-card">
+    <!-- Show current user avatar or standard avatar depending on post context -->
+    <div style="width: 40px; height: 40px; border-radius: 50%; background: #333; display: flex; align-items: center; justify-content: center; font-weight: bold; flex-shrink: 0;">
+        {{ post.user.username[0].upper() }}
+    </div>
+
+    <div class="post-content-area">
+        {% if post.shared_from %}
+        <div class="share-context"><i class="fa-solid fa-retweet"></i> {{ post.user.username }} reposted</div>
+        {% endif %}
+
+        <div class="post-header">
+            <!-- If shared, use the original creator's logic? No, current schema sets user_id to to_user_id. Wait, look at share_post:
+             new_post = Post(user_id=to_user_id, ..., shared_from_id=from_user_id) 
+            -->
+            {% if post.shared_from %}
+                <span class="post-name">@{{ post.shared_from.username }}</span>
+                <span class="post-username">original author</span>
+            {% else %}
+                <span class="post-name">{{ post.user.username }}</span>
+                <span class="post-username">@{{ post.user.username }}</span>
+            {% endif %}
+            <span style="color: var(--text-muted)">· {{ post.timestamp.strftime('%b %d') }}</span>
+        </div>
+
+        <div class="post-text">{{ post.text }}</div>
+
+        {% if post.image and post.image != 'None' %}
+            <div style="position:relative">
+                <img src="/images/{{ post.image }}" class="post-image {% if post.label == 'FAKE' %}fake-warning{% endif %}">
+                {% if post.label == 'FAKE' %}
+                <div style="position: absolute; top:50%; left:50%; transform:translate(-50%,-50%); pointer-events: none; color: white; background: rgba(0,0,0,0.5); padding: 5px 10px; border-radius: 10px; font-weight: bold;">Hover to view</div>
+                {% endif %}
+            </div>
+        {% endif %}
+
+        {% if post.label == "FAKE" %}
+            {% set fc = post.fact_checks %}
+            <div class="community-note">
+                <div class="community-note-header">
+                    <i class="fa-solid fa-triangle-exclamation" style="color: var(--danger)"></i> Community Notes
+                </div>
+                <div style="font-size: 0.9rem; color: #ccc;">
+                    Readers added context regarding this post because it was automatically flagged as misleading.
+                    {% if fc and fc.sources_json %}
+                        {% set sources = json.loads(fc.sources_json) %}
+                        {% if sources|length > 0 %}
+                            <br><br><b>Real-world evidence:</b>
+                            <ul style="margin: 5px 0; padding-left: 20px;">
+                            {% for src in sources %}
+                                <li><a href="{{ src.url }}" style="color: var(--primary); text-decoration: none;" target="_blank">{{ src.title }}</a> <i>({{ src.source }})</i></li>
+                            {% endfor %}
+                            </ul>
+                        {% else %}
+                            <br><br>No trusted news sources corroborate these claims.
+                        {% endif %}
+                    {% endif %}
+                </div>
+            </div>
+        {% endif %}
+
+        <div class="post-actions">
+            <!-- Reach metric -->
+            <div class="action-btn" title="Total public views (Reach)"><i class="fa-solid fa-chart-simple"></i> {{ post.views }}</div>
+            
+            <form action="/share" method="POST" style="margin:0;">
+                <input type="hidden" name="post_id" value="{{ post.id }}">
+                <button type="submit" class="action-btn" style="color: {% if post.label == 'FAKE' %}var(--danger){% endif %}">
+                    <i class="fa-solid fa-retweet"></i> {{ post.repost_count }}
+                </button>
+            </form>
+
+            <a href="/graph?post_id={{ post.id }}" class="action-btn" style="text-decoration: none;"><i class="fa-solid fa-code-branch"></i> Graph View</a>
+        </div>
+    </div>
+</div>
+{% endfor %}
+
+{% endblock %}

@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="header-top">Messages</div>
+
+<div style="display: flex; height: calc(100vh - 54px);">
+    <!-- User List -->
+    <div style="width: 250px; border-right: 1px solid var(--border-color); overflow-y: auto;">
+        {% for u in users %}
+        <a href="/chat/{{ u.id }}" style="display: flex; align-items: center; gap: 10px; padding: 15px; text-decoration: none; color: white; border-bottom: 1px solid var(--border-color); background: {% if other_user and u.id == other_user.id %}rgba(255,255,255,0.05){% else %}transparent{% endif %}; transition: 0.2s;">
+            <div style="width: 35px; height: 35px; border-radius: 50%; background: #444; display: flex; align-items: center; justify-content: center; font-weight: bold; flex-shrink: 0;">
+                {{ u.username[0].upper() }}
+            </div>
+            <div style="overflow: hidden; text-overflow: ellipsis;">
+                <div style="font-weight: 600;">{{ u.username }}</div>
+            </div>
+        </a>
+        {% endfor %}
+    </div>
+
+    <!-- Message Area -->
+    <div style="flex: 1; display: flex; flex-direction: column;">
+        {% if other_user %}
+            <div style="padding: 15px; border-bottom: 1px solid var(--border-color); font-weight: bold; display: flex; align-items: center; gap: 10px;">
+                <div style="width: 30px; height: 30px; border-radius: 50%; background: var(--primary); display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 0.8rem;">
+                    {{ other_user.username[0].upper() }}
+                </div>
+                {{ other_user.username }}
+            </div>
+            
+            <div style="flex: 1; padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px;">
+                {% for msg in messages %}
+                    {% if msg.sender_id == current_user.id %}
+                        <div style="align-self: flex-end; background: var(--primary); color: white; padding: 10px 15px; border-radius: 20px 20px 0 20px; max-width: 70%; word-wrap: break-word;">
+                            {{ msg.content }}
+                        </div>
+                    {% else %}
+                        <div style="align-self: flex-start; background: #2F3336; color: white; padding: 10px 15px; border-radius: 20px 20px 20px 0; max-width: 70%; word-wrap: break-word;">
+                            {{ msg.content }}
+                        </div>
+                    {% endif %}
+                {% endfor %}
+            </div>
+
+            <div style="padding: 15px; border-top: 1px solid var(--border-color);">
+                <form method="POST" style="display: flex; gap: 10px;">
+                    <input type="text" name="content" placeholder="Start a new message" required style="flex: 1; padding: 12px 20px; border-radius: 30px; border: none; background: #202327; color: white; outline: none; font-size: 1rem;">
+                    <button type="submit" style="background: var(--primary); border: none; border-radius: 50%; width: 44px; height: 44px; color: white; cursor: pointer;"><i class="fa-solid fa-paper-plane"></i></button>
+                </form>
+            </div>
+        {% else %}
+            <div style="flex: 1; display: flex; align-items: center; justify-content: center; color: var(--text-muted); flex-direction: column;">
+                <h3>Select a message</h3>
+                <p>Choose from your existing conversations, start a new one, or just explore.</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

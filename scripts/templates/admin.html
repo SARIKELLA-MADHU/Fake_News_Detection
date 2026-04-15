@@ -1,0 +1,181 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="header-top">Admin Control Panel</div>
+
+<div style="padding: 20px;">
+    <h2>Active Misinformation</h2>
+    <p style="color: var(--text-muted);">Posts flagged as FAKE by the ML model.</p>
+    
+    {% if fake_posts|length == 0 %}
+    <div style="padding: 30px; text-align: center; color: var(--text-muted); background: var(--surface-color); border-radius: 12px;">
+        No active misinformation detected.
+    </div>
+    {% endif %}
+
+    {% for post in fake_posts %}
+    <div style="background: var(--surface-color); border-radius: 16px; padding: 20px; margin-bottom: 20px; border: 1px solid var(--danger);">
+        <div style="display: flex; justify-content: space-between; align-items: start;">
+            <div>
+                <strong>@{{ post.user.username }}</strong> &middot; {{ post.timestamp.strftime('%Y-%m-%d %H:%M') }}
+                <div style="margin-top: 10px; font-size: 1.1rem;">{{ post.text }}</div>
+                {% if post.image and post.image != 'None' %}
+                    <div style="font-size: 0.8rem; margin-top: 5px; color: var(--primary);">Contains Image: {{ post.image }}</div>
+                {% endif %}
+            </div>
+            <a href="/admin/delete_post/{{ post.id }}" onclick="return confirm('Delete this post permanently?')" style="background: var(--danger); color: white; padding: 8px 15px; border-radius: 30px; text-decoration: none; font-weight: bold;">Drop</a>
+        </div>
+        
+        <div style="margin-top: 15px; display: flex; gap: 20px; color: var(--text-muted);">
+            <div><i class="fa-solid fa-chart-simple"></i> Total Reach: <strong>{{ post.views }}</strong> views</div>
+            <div><i class="fa-solid fa-retweet"></i> Shares: <strong>{{ post.repost_count }}</strong></div>
+            <div>
+                {% set res = json.loads(post.analysis_json) %}
+                <i class="fa-solid fa-robot"></i> ML Confidence: {{ res.score|round(3) }}
+            </div>
+        </div>
+
+        <!-- Verification Section -->
+        <div style="margin-top: 20px; padding: 15px; background: rgba(0,0,0,0.1); border-radius: 12px; border-left: 4px solid var(--primary);">
+            <h4 style="margin-top: 0; margin-bottom: 15px; color: var(--primary);">
+                <i class="fa-solid fa-shield-halved"></i> Verification & Supporting Evidence
+            </h4>
+            
+            {% set res = json.loads(post.analysis_json) %}
+            <div style="margin-bottom: 15px; font-size: 0.95rem;">
+                <strong>Classification Reason:</strong> <span style="color: var(--text-muted);">{{ res.reason }}</span>
+            </div>
+
+            {% set fc = post.fact_checks %}
+            {% if fc and fc.sources_json %}
+                {% set sources = json.loads(fc.sources_json) %}
+                {% if sources and sources|length > 0 %}
+                    <p style="margin-bottom: 10px; font-weight: bold; font-size: 0.95rem; color: var(--text-muted);">External References (Cross-Checked from Trusted News):</p>
+                    <ul style="list-style-type: none; padding-left: 0; margin: 0; display: flex; flex-direction: column; gap: 10px;">
+                    {% for source in sources %}
+                        <li style="background: rgba(255,255,255,0.03); padding: 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.05);">
+                            <a href="{{ source.url }}" target="_blank" style="color: var(--primary); text-decoration: none; font-weight: bold; font-size: 0.95rem;">
+                                {{ source.title }}
+                            </a>
+                            <div style="font-size: 0.85rem; color: var(--text-muted); margin-top: 6px;">
+                                <i class="fa-solid fa-newspaper"></i> <strong>{{ source.source }}</strong> &middot; 
+                                Text Match Similarity: {{ (source.similarity * 100)|round(1) }}%
+                            </div>
+                        </li>
+                    {% endfor %}
+                    </ul>
+                {% else %}
+                    <div style="font-size: 0.9rem; color: var(--text-muted); padding: 12px; background: rgba(255,255,255,0.03); border-radius: 8px; border: 1px solid rgba(255,255,255,0.05);">
+                        <i class="fa-solid fa-triangle-exclamation" style="color: var(--warning);"></i> <strong>No Corroborating Evidence Found.</strong> The lack of coverage from verified trusted sources for this claim strongly suggests fabricated or hyper-partisan content.
+                    </div>
+                {% endif %}
+            {% else %}
+                <div style="font-size: 0.9rem; color: var(--text-muted); padding: 12px; background: rgba(255,255,255,0.03); border-radius: 8px; border: 1px solid rgba(255,255,255,0.05);">
+                    <i class="fa-solid fa-triangle-exclamation" style="color: var(--warning);"></i> <strong>No Corroborating Evidence Found.</strong> The lack of coverage from verified trusted sources for this claim strongly suggests fabricated or hyper-partisan content.
+                </div>
+            {% endif %}
+        </div>
+    </div>
+    {% endfor %}
+
+    <h2 style="margin-top: 40px; color: var(--warning);">Under Review</h2>
+    <p style="color: var(--text-muted);">Posts with uncertain or suspicious predictions requiring manual verification.</p>
+    
+    {% if suspicious_posts|length == 0 %}
+    <div style="padding: 30px; text-align: center; color: var(--text-muted); background: var(--surface-color); border-radius: 12px;">
+        No suspicious posts pending review.
+    </div>
+    {% endif %}
+
+    {% for post in suspicious_posts %}
+    <div style="background: var(--surface-color); border-radius: 16px; padding: 20px; margin-bottom: 20px; border: 1px solid var(--warning);">
+        <div style="display: flex; justify-content: space-between; align-items: start;">
+            <div>
+                <strong>@{{ post.user.username }}</strong> &middot; {{ post.timestamp.strftime('%Y-%m-%d %H:%M') }}
+                <div style="margin-top: 10px; font-size: 1.1rem;">{{ post.text }}</div>
+                {% if post.image and post.image != 'None' %}
+                    <div style="font-size: 0.8rem; margin-top: 5px; color: var(--primary);">Contains Image: {{ post.image }}</div>
+                {% endif %}
+            </div>
+            <div style="display: flex; gap: 10px;">
+                <a href="/admin/mark_post/{{ post.id }}/REAL" style="background: var(--success); color: white; padding: 8px 15px; border-radius: 30px; text-decoration: none; font-weight: bold;">Mark REAL</a>
+                <a href="/admin/mark_post/{{ post.id }}/FAKE" style="background: var(--danger); color: white; padding: 8px 15px; border-radius: 30px; text-decoration: none; font-weight: bold;">Mark FAKE</a>
+            </div>
+        </div>
+        
+        <div style="margin-top: 15px; display: flex; gap: 20px; color: var(--text-muted);">
+            <div><i class="fa-solid fa-chart-simple"></i> Total Reach: <strong>{{ post.views }}</strong> views</div>
+            <div><i class="fa-solid fa-retweet"></i> Shares: <strong>{{ post.repost_count }}</strong></div>
+            <div>
+                {% set res = json.loads(post.analysis_json) %}
+                <i class="fa-solid fa-robot"></i> ML Confidence: {{ res.score|round(3) }}
+            </div>
+        </div>
+
+        <!-- Verification Section -->
+        <div style="margin-top: 20px; padding: 15px; background: rgba(0,0,0,0.1); border-radius: 12px; border-left: 4px solid var(--warning);">
+            <h4 style="margin-top: 0; margin-bottom: 15px; color: var(--warning);">
+                <i class="fa-solid fa-eye"></i> Analysis Details for Verification
+            </h4>
+            
+            {% set res = json.loads(post.analysis_json) %}
+            <div style="margin-bottom: 15px; font-size: 0.95rem;">
+                <strong>Classification Reason:</strong> <span style="color: var(--text-muted);">{{ res.reason }}</span>
+            </div>
+
+            {% set fc = post.fact_checks %}
+            {% if fc and fc.sources_json %}
+                {% set sources = json.loads(fc.sources_json) %}
+                {% if sources and sources|length > 0 %}
+                    <p style="margin-bottom: 10px; font-weight: bold; font-size: 0.95rem; color: var(--text-muted);">External References Found:</p>
+                    <ul style="list-style-type: none; padding-left: 0; margin: 0; display: flex; flex-direction: column; gap: 10px;">
+                    {% for source in sources %}
+                        <li style="background: rgba(255,255,255,0.03); padding: 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.05);">
+                            <a href="{{ source.url }}" target="_blank" style="color: var(--warning); text-decoration: none; font-weight: bold; font-size: 0.95rem;">
+                                {{ source.title }}
+                            </a>
+                            <div style="font-size: 0.85rem; color: var(--text-muted); margin-top: 6px;">
+                                <i class="fa-solid fa-newspaper"></i> <strong>{{ source.source }}</strong> &middot; 
+                                Text Match Similarity: {{ (source.similarity * 100)|round(1) }}%
+                            </div>
+                        </li>
+                    {% endfor %}
+                    </ul>
+                {% endif %}
+            {% endif %}
+        </div>
+    </div>
+    {% endfor %}
+
+    <h2 style="margin-top: 40px;">User Management</h2>
+    <table style="width: 100%; border-collapse: collapse; background: var(--surface-color); border-radius: 12px; overflow: hidden;">
+        <tr style="background: rgba(255,255,255,0.05); text-align: left;">
+            <th style="padding: 15px;">ID</th>
+            <th style="padding: 15px;">Username</th>
+            <th style="padding: 15px;">Status</th>
+            <th style="padding: 15px;">Actions</th>
+        </tr>
+        {% for u in users %}
+        <tr style="border-top: 1px solid var(--border-color);">
+            <td style="padding: 15px;">{{ u.id }}</td>
+            <td style="padding: 15px;">{{ u.username }} {% if u.is_admin %}<span style="color:var(--danger)">(Admin)</span>{% endif %}</td>
+            <td style="padding: 15px;">
+                {% if u.is_disabled %}
+                    <span style="color: var(--danger);">Disabled</span>
+                {% else %}
+                    <span style="color: var(--success);">Active</span>
+                {% endif %}
+            </td>
+            <td style="padding: 15px;">
+                {% if not u.is_admin %}
+                <a href="/admin/disable_user/{{ u.id }}" style="color: {% if u.is_disabled %}var(--success){% else %}var(--warning){% endif %}; text-decoration: none; border: 1px solid; padding: 5px 10px; border-radius: 15px;">
+                    {% if u.is_disabled %}Enable{% else %}Disable{% endif %}
+                </a>
+                {% endif %}
+            </td>
+        </tr>
+        {% endfor %}
+    </table>
+</div>
+
+{% endblock %}
